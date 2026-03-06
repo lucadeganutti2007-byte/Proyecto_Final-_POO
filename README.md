@@ -43,8 +43,4 @@ Salida:
 
 Los archivos de datos (`usuarios`, `productos`, `categorias`, `ventas`) fueron limpiados para no publicar registros personales/historicos.
 
-## Recomendacion para GitHub
 
-- Subir codigo fuente + scripts + README.
-- No subir artefactos compilados ni datos locales de uso.
-- Publicar ejecutables/instalador en **GitHub Releases**.
