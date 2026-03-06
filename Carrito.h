@@ -18,7 +18,8 @@ public:
 	
 	void AgregarProducto(const string &codigo,
 						 int cantidad,
-						 float precioUnitario);
+						 float precioUnitario,
+						 float precioCompraUnitario);
 	
 	void Vaciar();
 };

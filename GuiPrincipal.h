@@ -1,9 +1,9 @@
-///////////////////////////////////////////////////////////////////////////
-// C++ code generated with wxFormBuilder (version 4.2.1-0-g80c4cb6)
-// http://www.wxformbuilder.org/
-//
-// PLEASE DO *NOT* EDIT THIS FILE!
-///////////////////////////////////////////////////////////////////////////
+
+
+
+
+
+
 
 #pragma once
 
@@ -26,14 +26,15 @@
 #include <wx/dialog.h>
 #include <wx/frame.h>
 #include <wx/listctrl.h>
+#include <wx/checkbox.h>
 #include <wx/choice.h>
 #include <wx/spinctrl.h>
 
-///////////////////////////////////////////////////////////////////////////
 
-///////////////////////////////////////////////////////////////////////////////
-/// Class LoginDialog
-///////////////////////////////////////////////////////////////////////////////
+
+
+
+
 class LoginDialog : public wxDialog
 {
 	private:
@@ -52,7 +53,7 @@ class LoginDialog : public wxDialog
 		wxButton* btnRecuperar;
 		wxButton* btnCreate;
 
-		// Virtual event handlers, override them in your derived class
+		
 		virtual void OnVerPassClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnLoginClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnRecuperarClick( wxCommandEvent& event ) { event.Skip(); }
@@ -67,9 +68,9 @@ class LoginDialog : public wxDialog
 
 };
 
-///////////////////////////////////////////////////////////////////////////////
-/// Class recuperarDialog
-///////////////////////////////////////////////////////////////////////////////
+
+
+
 class recuperarDialog : public wxDialog
 {
 	private:
@@ -80,7 +81,7 @@ class recuperarDialog : public wxDialog
 		wxButton* btnEnviar;
 		wxButton* btnBack;
 
-		// Virtual event handlers, override them in your derived class
+		
 		virtual void OnEnviarClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnVolverClick( wxCommandEvent& event ) { event.Skip(); }
 
@@ -93,9 +94,9 @@ class recuperarDialog : public wxDialog
 
 };
 
-///////////////////////////////////////////////////////////////////////////////
-/// Class mainFrame
-///////////////////////////////////////////////////////////////////////////////
+
+
+
 class mainFrame : public wxFrame
 {
 	private:
@@ -110,16 +111,12 @@ class mainFrame : public wxFrame
 		wxButton* btnVentas;
 		wxButton* btnUsuarios;
 		wxButton* btnProductos;
-		wxPanel* pnlContent;
-		wxButton* btnAdmin;
-		wxPanel* pnlInfo;
 
-		// Virtual event handlers, override them in your derived class
+		
 		virtual void OnLogoutClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnSaleClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnUserClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnProductClick( wxCommandEvent& event ) { event.Skip(); }
-		virtual void OnAdminClick( wxCommandEvent& event ) { event.Skip(); }
 
 
 	public:
@@ -130,9 +127,9 @@ class mainFrame : public wxFrame
 
 };
 
-///////////////////////////////////////////////////////////////////////////////
-/// Class ProductsDialog
-///////////////////////////////////////////////////////////////////////////////
+
+
+
 class ProductsDialog : public wxDialog
 {
 	private:
@@ -154,12 +151,17 @@ class ProductsDialog : public wxDialog
 		wxButton* btnSumaStock;
 		wxButton* btnRestaStock;
 
-		// Virtual event handlers, override them in your derived class
+		
 		virtual void OnFilterClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnAgregarClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnEditarClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnEliminarClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnSumaClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnListSelected( wxListEvent& event ) { event.Skip(); }
+		virtual void OnAgregarVarianteClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnEditarVarianteClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnQuitarVarianteClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnRestaStockClick( wxCommandEvent& event ) { event.Skip(); }
 
 
 	public:
@@ -170,9 +172,9 @@ class ProductsDialog : public wxDialog
 
 };
 
-///////////////////////////////////////////////////////////////////////////////
-/// Class ProductDialog
-///////////////////////////////////////////////////////////////////////////////
+
+
+
 class ProductDialog : public wxDialog
 {
 	private:
@@ -201,6 +203,8 @@ class ProductDialog : public wxDialog
 		wxTextCtrl* txtLargo;
 		wxStaticText* lblAncho;
 		wxTextCtrl* txtAncho;
+		wxStaticText* txtActivo;
+		wxCheckBox* btnActivo;
 		wxStaticText* lblCategoria;
 		wxChoice* choiceCategoria;
 		wxStaticText* lblCategoriaAccion;
@@ -215,22 +219,27 @@ class ProductDialog : public wxDialog
 		wxButton* btnGuardar;
 		wxButton* btnCancel;
 
-		// Virtual event handlers, override them in your derived class
+		
+		virtual void chkActivo( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnSavepClick( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnCancelpClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnGestionCategoriasClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnAgregarVarianteClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnEditarVarianteClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnQuitarVarianteClick( wxCommandEvent& event ) { event.Skip(); }
 
 
 	public:
 
-		ProductDialog( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("Productos - Catalogo "), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxSize( 760,780 ), long style = wxDEFAULT_DIALOG_STYLE );
+		ProductDialog( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("Productos - Catalogo "), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxSize( 760,788 ), long style = wxDEFAULT_DIALOG_STYLE );
 
 		~ProductDialog();
 
 };
 
-///////////////////////////////////////////////////////////////////////////////
-/// Class CreateAccountDialogBase
-///////////////////////////////////////////////////////////////////////////////
+
+
+
 class CreateAccountDialogBase : public wxDialog
 {
 	private:
@@ -243,6 +252,10 @@ class CreateAccountDialogBase : public wxDialog
 		wxTextCtrl* txtCreatePass;
 		wxStaticText* lblCreateNombre;
 		wxTextCtrl* txtCreateNombre;
+		wxStaticText* lblCreatePregunta;
+		wxChoice* choiceCreatePregunta;
+		wxStaticText* lblCreateRespuesta;
+		wxTextCtrl* txtCreateRespuesta;
 		wxButton* btnCreateOk;
 		wxButton* btnCreateCancel;
 
@@ -254,9 +267,9 @@ class CreateAccountDialogBase : public wxDialog
 
 };
 
-///////////////////////////////////////////////////////////////////////////////
-/// Class SalesDialogBase
-///////////////////////////////////////////////////////////////////////////////
+
+
+
 class SalesDialogBase : public wxDialog
 {
 	private:
@@ -283,12 +296,24 @@ class SalesDialogBase : public wxDialog
 		wxListCtrl* m_lstHistorial;
 		wxButton* m_btnEliminarVenta;
 		wxButton* m_btnRefrescarHist;
+		
+		
+		virtual void OnFiltrarProductosClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnFiltrarProductosEnter( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnProductoSeleccionado( wxListEvent& event ) { event.Skip(); }
+		virtual void OnColorSeleccionado( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnTalleSeleccionado( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnAgregarCarritoClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnFinalizarCompraClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnCancelarVentaClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnHistorialActivado( wxListEvent& event ) { event.Skip(); }
+		virtual void OnEliminarVentaClick( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnRefrescarHistorialClick( wxCommandEvent& event ) { event.Skip(); }
 
 	public:
 
-		SalesDialogBase( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("Ventas"), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxSize( 780,761 ), long style = wxDEFAULT_DIALOG_STYLE|wxRESIZE_BORDER );
+		SalesDialogBase( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("Ventas"), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxSize( 980,860 ), long style = wxDEFAULT_DIALOG_STYLE|wxRESIZE_BORDER );
 
 		~SalesDialogBase();
 
 };
-

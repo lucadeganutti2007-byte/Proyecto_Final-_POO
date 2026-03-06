@@ -1,12 +1,34 @@
 #include "Producto.h"
-#include <cctype>
+
+static bool EsDigitoSimple(char c) {
+	return c >= '0' && c <= '9';
+}
+
+static bool EsLetraMayusculaSimple(char c) {
+	return c >= 'A' && c <= 'Z';
+}
+
+static bool EsLetraMinusculaSimple(char c) {
+	return c >= 'a' && c <= 'z';
+}
+
+static bool EsAlfaNumSimple(char c) {
+	return EsDigitoSimple(c) || EsLetraMayusculaSimple(c) || EsLetraMinusculaSimple(c);
+}
+
+static char AMayusculaSimple(char c) {
+	if (EsLetraMinusculaSimple(c)) {
+		return c - ('a' - 'A');
+	}
+	return c;
+}
 
 static string SanitizarSkuToken(const string &valor, const string &fallback) {
 	string out = "";
 	for (size_t i = 0; i < valor.size(); ++i) {
-		unsigned char c = static_cast<unsigned char>(valor[i]);
-		if (isalnum(c)) {
-			out += static_cast<char>(toupper(c));
+		char c = valor[i];
+		if (EsAlfaNumSimple(c)) {
+			out += AMayusculaSimple(c);
 		}
 	}
 	if (out.size() == 0) {
@@ -22,13 +44,9 @@ static string ConstruirSku(const string &codigo, const string &color, const stri
 	return cod + "-" + col + "-" + tal;
 }
 
-// =====================
-// Category
-// =====================
 
-Category::Category()
-	: m_id(0), m_name(""), m_isActive(true) {
-}
+
+
 
 Category::Category(int id, const string &name, bool isActive)
 	: m_id(id), m_name(name), m_isActive(isActive) {
@@ -40,20 +58,9 @@ bool Category::EstaActiva() const { return m_isActive; }
 
 void Category::CambiarActiva(bool activa) { m_isActive = activa; }
 
-// =====================
-// ProductVariant
-// =====================
 
-ProductVariant::ProductVariant()
-	: m_sku(""),
-	m_color(""),
-	m_talle(""),
-	m_stock(0),
-	m_largo(0.0f),
-	m_ancho(0.0f),
-	m_precioVentaOverride(-1.0f),
-	m_activa(true) {
-}
+
+
 
 ProductVariant::ProductVariant(const string &sku,
 							   const string &color,
@@ -66,11 +73,14 @@ ProductVariant::ProductVariant(const string &sku,
 	: m_sku(sku),
 	m_color(color),
 	m_talle(talle),
-	m_stock(stock < 0 ? 0 : stock),
+	m_stock(stock),
 	m_largo(largo),
 	m_ancho(ancho),
 	m_precioVentaOverride(precioVentaOverride),
 	m_activa(activa) {
+	if (m_stock < 0) {
+		m_stock = 0;
+	}
 }
 
 string ProductVariant::VerSku() const { return m_sku; }
@@ -83,7 +93,12 @@ float ProductVariant::VerPrecioVentaOverride() const { return m_precioVentaOverr
 bool ProductVariant::TienePrecioVentaOverride() const { return m_precioVentaOverride >= 0.0f; }
 bool ProductVariant::EstaActiva() const { return m_activa; }
 
-void ProductVariant::CambiarStock(int stock) { m_stock = (stock < 0 ? 0 : stock); }
+void ProductVariant::CambiarStock(int stock) {
+	m_stock = stock;
+	if (m_stock < 0) {
+		m_stock = 0;
+	}
+}
 void ProductVariant::AjustarStock(int cantidad) {
 	int nuevo = m_stock + cantidad;
 	if (nuevo < 0) nuevo = 0;
@@ -93,24 +108,15 @@ void ProductVariant::CambiarPrecioVentaOverride(float precio) { m_precioVentaOve
 void ProductVariant::CambiarActiva(bool activa) { m_activa = activa; }
 
 float ProductVariant::CalcularPrecioFinal(float precioBase) const {
-	return TienePrecioVentaOverride() ? m_precioVentaOverride : precioBase;
+	if (TienePrecioVentaOverride()) {
+		return m_precioVentaOverride;
+	}
+	return precioBase;
 }
 
-// =====================
-// Producto
-// =====================
 
-Producto::Producto()
-	: m_codigo(""),
-	m_nombre(""),
-	m_descripcion(""),
-	m_categoria(""),
-	m_tipo(""),
-	m_genero(""),
-	m_precioCompra(0.0f),
-	m_precioVenta(0.0f),
-	m_activo(true) {
-}
+
+
 
 Producto::Producto(const string &codigo,
 				   const string &nombre,
@@ -153,7 +159,7 @@ int Producto::BuscarIndiceVariantePorColorTalle(const string &color,
 	return -1;
 }
 
-// Getters
+
 string Producto::VerCodigo() const { return m_codigo; }
 string Producto::VerNombre() const { return m_nombre; }
 string Producto::VerDescripcion() const { return m_descripcion; }

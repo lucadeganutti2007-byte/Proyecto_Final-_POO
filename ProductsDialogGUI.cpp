@@ -7,10 +7,64 @@
 
 #include <sstream>
 
+static bool EsDigitoSimple(char c)
+{
+	return c >= '0' && c <= '9';
+}
+
+static bool EsLetraMayusculaSimple(char c)
+{
+	return c >= 'A' && c <= 'Z';
+}
+
+static bool EsLetraMinusculaSimple(char c)
+{
+	return c >= 'a' && c <= 'z';
+}
+
+static bool EsAlfaNumSimple(char c)
+{
+	return EsDigitoSimple(c) || EsLetraMayusculaSimple(c) || EsLetraMinusculaSimple(c);
+}
+
+static char AMayusculaSimple(char c)
+{
+	if (EsLetraMinusculaSimple(c))
+	{
+		return c - ('a' - 'A');
+	}
+	return c;
+}
+
+static std::string SanitizarSkuToken(const std::string& valor, const std::string& fallback)
+{
+	std::string out = "";
+	for (size_t i = 0; i < valor.size(); ++i)
+	{
+		char c = valor[i];
+		if (EsAlfaNumSimple(c))
+		{
+			out += AMayusculaSimple(c);
+		}
+	}
+	if (out.size() == 0)
+	{
+		return fallback;
+	}
+	return out;
+}
+
+static std::string ConstruirSku(const std::string& codigo, const std::string& color, const std::string& talle)
+{
+	std::string cod = SanitizarSkuToken(codigo, "PRD");
+	std::string col = SanitizarSkuToken(color, "NA");
+	std::string tal = SanitizarSkuToken(talle, "UNI");
+	return cod + "-" + col + "-" + tal;
+}
+
 class VariantEditorDialogMini : public wxDialog
 {
 private:
-	wxTextCtrl* m_txtSku;
 	wxTextCtrl* m_txtColor;
 	wxTextCtrl* m_txtTalle;
 	wxTextCtrl* m_txtStock;
@@ -18,6 +72,7 @@ private:
 	wxTextCtrl* m_txtAncho;
 	wxTextCtrl* m_txtPrecioOverride;
 	wxCheckBox* m_chkActiva;
+	std::string m_codigoProducto;
 	
 	bool ParseFloat(const wxString& s, float& out) const
 	{
@@ -36,29 +91,25 @@ private:
 	}
 	
 public:
-	VariantEditorDialogMini(wxWindow* parent, const ProductVariant* original)
+	VariantEditorDialogMini(wxWindow* parent, const std::string& codigoProducto, const ProductVariant* original)
 		: wxDialog(parent,
 				   wxID_ANY,
 				   original ? "Editar variante" : "Agregar variante",
 				   wxDefaultPosition,
 				   wxDefaultSize,
 				   wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-		m_txtSku(NULL),
 		m_txtColor(NULL),
 		m_txtTalle(NULL),
 		m_txtStock(NULL),
 		m_txtLargo(NULL),
 		m_txtAncho(NULL),
 		m_txtPrecioOverride(NULL),
-		m_chkActiva(NULL)
+		m_chkActiva(NULL),
+		m_codigoProducto(codigoProducto)
 	{
 		wxBoxSizer* sMain = new wxBoxSizer(wxVERTICAL);
 		wxFlexGridSizer* fg = new wxFlexGridSizer(0, 2, 6, 6);
 		fg->AddGrowableCol(1, 1);
-		
-		fg->Add(new wxStaticText(this, wxID_ANY, "SKU"), 0, wxALIGN_CENTER_VERTICAL);
-		m_txtSku = new wxTextCtrl(this, wxID_ANY);
-		fg->Add(m_txtSku, 1, wxEXPAND);
 		
 		fg->Add(new wxStaticText(this, wxID_ANY, "Color"), 0, wxALIGN_CENTER_VERTICAL);
 		m_txtColor = new wxTextCtrl(this, wxID_ANY);
@@ -95,7 +146,6 @@ public:
 		
 		if (original != NULL)
 		{
-			m_txtSku->SetValue(original->VerSku());
 			m_txtColor->SetValue(original->VerColor());
 			m_txtTalle->SetValue(original->VerTalle());
 			m_txtStock->SetValue(wxString::Format("%d", original->VerStock()));
@@ -111,16 +161,15 @@ public:
 	
 	bool ConstruirVariante(ProductVariant& out, wxString& error) const
 	{
-		std::string sku = m_txtSku->GetValue().ToStdString();
 		std::string color = m_txtColor->GetValue().ToStdString();
 		std::string talle = m_txtTalle->GetValue().ToStdString();
 		int stock = 0;
 		float largo = 0.0f;
 		float ancho = 0.0f;
 		
-		if (sku.size() == 0 || color.size() == 0 || talle.size() == 0)
+		if (color.size() == 0 || talle.size() == 0)
 		{
-			error = "SKU, color y talle son obligatorios.";
+			error = "Color y talle son obligatorios.";
 			return false;
 		}
 		if (!ParseInt(m_txtStock->GetValue(), stock) || stock < 0)
@@ -139,7 +188,8 @@ public:
 			return false;
 		}
 		
-		out = ProductVariant(sku, color, talle, stock, largo, ancho);
+		std::string skuGenerado = ConstruirSku(m_codigoProducto, color, talle);
+		out = ProductVariant(skuGenerado, color, talle, stock, largo, ancho);
 		
 		std::string precioOverrideTxt = m_txtPrecioOverride->GetValue().ToStdString();
 		if (precioOverrideTxt.size() > 0)
@@ -180,14 +230,11 @@ ProductsDialogGUI::ProductsDialogGUI(wxWindow* parent, SistemaVentas* sistema)
 	lblDetalle->SetLabel("Detalle + Variantes del producto seleccionado");
 	lblStock->SetLabel("Stock total");
 	
+	
+	lblDetalle->SetMinSize(wxSize(-1, 110));
+	
 	ConfigurarLista();
 	ConfigurarListaVariantes();
-	
-	listProd->Bind(wxEVT_LIST_ITEM_SELECTED, &ProductsDialogGUI::OnListSelected, this);
-	btnAgregarVar->Bind(wxEVT_BUTTON, &ProductsDialogGUI::OnAgregarVarianteClick, this);
-	btnEditarVar->Bind(wxEVT_BUTTON, &ProductsDialogGUI::OnEditarVarianteClick, this);
-	btnQuitarVar->Bind(wxEVT_BUTTON, &ProductsDialogGUI::OnQuitarVarianteClick, this);
-	btnRestaStock->Bind(wxEVT_BUTTON, &ProductsDialogGUI::OnRestaStockClick, this);
 	
 	Refrescar();
 }
@@ -240,6 +287,33 @@ bool ProductsDialogGUI::ObtenerSkuVarianteSeleccionada(std::string& sku) const
 	if (sel == -1) return false;
 	sku = listVarProd->GetItemText(sel, 6).ToStdString();
 	return sku.size() > 0;
+}
+
+bool ProductsDialogGUI::SolicitarClaveMaestra(std::string& claveMaestra)
+{
+	claveMaestra = "";
+	if (m_sistema->UsuarioActualEsAdmin())
+	{
+		return true;
+	}
+	
+	wxTextEntryDialog dlgClave(this,
+							   "No sos admin. Ingresa clave maestra:",
+							   "Permiso requerido",
+							   "",
+							   wxOK | wxCANCEL | wxTE_PASSWORD);
+	if (dlgClave.ShowModal() != wxID_OK)
+	{
+		return false;
+	}
+	
+	claveMaestra = dlgClave.GetValue().ToStdString();
+	if (!m_sistema->EsClaveMaestraValida(claveMaestra))
+	{
+		wxMessageBox("Clave maestra incorrecta.", "Permisos", wxOK | wxICON_ERROR, this);
+		return false;
+	}
+	return true;
 }
 
 void ProductsDialogGUI::CargarLista(const std::vector<Producto>& productos)
@@ -354,11 +428,18 @@ void ProductsDialogGUI::ActualizarPanelLateral()
 	detalle << "Nombre: " << p.VerNombre() << "\n";
 	detalle << "Categoria: " << p.VerCategoria() << "\n";
 	detalle << "Tipo: " << p.VerTipo() << "\n";
-	detalle << "Precio base: " << p.VerPrecioVenta();
+	detalle << wxString::Format("Precio base: %.2f", p.VerPrecioVenta());
 	lblDetalle->SetLabel(detalle);
 	
 	lblStock->SetLabel(wxString::Format("Stock total: %d", p.VerStock()));
 	CargarListaVariantes(p);
+	
+	
+	lblDetalle->Wrap(340);
+	lblDetalle->InvalidateBestSize();
+	pnlSlide->Layout();
+	Layout();
+	Refresh();
 }
 
 void ProductsDialogGUI::OnListSelected(wxListEvent& event)
@@ -374,15 +455,15 @@ void ProductsDialogGUI::OnFilterClick(wxCommandEvent& event)
 
 void ProductsDialogGUI::OnAgregarClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra;
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede agregar productos.", "Permisos",
-					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
-	ProductDialogGUI dlg(this, m_sistema, NULL);
-	if (dlg.ShowModal() == wxID_OK)
+	ProductDialogGUI dlg(this, m_sistema, NULL, claveMaestra);
+	int rc = dlg.ShowModal();
+	if (rc == wxID_OK || rc == wxID_APPLY)
 	{
 		Refrescar();
 	}
@@ -390,10 +471,9 @@ void ProductsDialogGUI::OnAgregarClick(wxCommandEvent& event)
 
 void ProductsDialogGUI::OnEditarClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra;
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede editar productos.", "Permisos",
-					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
@@ -415,8 +495,9 @@ void ProductsDialogGUI::OnEditarClick(wxCommandEvent& event)
 	}
 	
 	Producto p = v[(size_t)idx];
-	ProductDialogGUI dlg(this, m_sistema, &p);
-	if (dlg.ShowModal() == wxID_OK)
+	ProductDialogGUI dlg(this, m_sistema, &p, claveMaestra);
+	int rc = dlg.ShowModal();
+	if (rc == wxID_OK || rc == wxID_APPLY)
 	{
 		Refrescar();
 		SeleccionarProductoPorCodigo(listProd, codigo);
@@ -425,10 +506,9 @@ void ProductsDialogGUI::OnEditarClick(wxCommandEvent& event)
 
 void ProductsDialogGUI::OnEliminarClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra;
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede eliminar productos.", "Permisos",
-					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
@@ -445,7 +525,7 @@ void ProductsDialogGUI::OnEliminarClick(wxCommandEvent& event)
 						 "Eliminar", wxYES_NO | wxICON_QUESTION, this);
 	if (r != wxYES) return;
 	
-	bool ok = m_sistema->EliminarProducto(codigo);
+	bool ok = m_sistema->EliminarProducto(codigo, claveMaestra);
 	if (!ok)
 	{
 		wxMessageBox("No se pudo eliminar el producto.\n"
@@ -459,10 +539,9 @@ void ProductsDialogGUI::OnEliminarClick(wxCommandEvent& event)
 
 void ProductsDialogGUI::OnAgregarVarianteClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra;
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede administrar variantes.", "Permisos",
-					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
@@ -473,10 +552,10 @@ void ProductsDialogGUI::OnAgregarVarianteClick(wxCommandEvent& event)
 		return;
 	}
 	
-	ProductVariant nueva;
+	ProductVariant nueva("", "", "", 0, 0.0f, 0.0f);
 	while (true)
 	{
-		VariantEditorDialogMini dlg(this, NULL);
+		VariantEditorDialogMini dlg(this, codigo, NULL);
 		if (dlg.ShowModal() != wxID_OK) return;
 		
 		wxString error;
@@ -484,7 +563,7 @@ void ProductsDialogGUI::OnAgregarVarianteClick(wxCommandEvent& event)
 		wxMessageBox(error, "Validacion", wxOK | wxICON_WARNING, this);
 	}
 	
-	bool ok = m_sistema->AgregarVarianteProducto(codigo, nueva);
+	bool ok = m_sistema->AgregarVarianteProducto(codigo, nueva, claveMaestra);
 	if (!ok)
 	{
 		wxMessageBox("No se pudo agregar la variante (SKU o combinacion repetida).",
@@ -498,10 +577,9 @@ void ProductsDialogGUI::OnAgregarVarianteClick(wxCommandEvent& event)
 
 void ProductsDialogGUI::OnEditarVarianteClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra;
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede administrar variantes.", "Permisos",
-					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
@@ -523,7 +601,7 @@ void ProductsDialogGUI::OnEditarVarianteClick(wxCommandEvent& event)
 	int idx = BuscarIndexPorCodigo(v, codigo);
 	if (idx == -1) return;
 	
-	ProductVariant base;
+	ProductVariant base("", "", "", 0, 0.0f, 0.0f);
 	if (!v[(size_t)idx].BuscarVariante(sku, base))
 	{
 		wxMessageBox("No se encontro la variante seleccionada.", "Variantes",
@@ -531,17 +609,17 @@ void ProductsDialogGUI::OnEditarVarianteClick(wxCommandEvent& event)
 		return;
 	}
 	
-	ProductVariant editada;
+	ProductVariant editada("", "", "", 0, 0.0f, 0.0f);
 	while (true)
 	{
-		VariantEditorDialogMini dlg(this, &base);
+		VariantEditorDialogMini dlg(this, codigo, &base);
 		if (dlg.ShowModal() != wxID_OK) return;
 		wxString error;
 		if (dlg.ConstruirVariante(editada, error)) break;
 		wxMessageBox(error, "Validacion", wxOK | wxICON_WARNING, this);
 	}
 	
-	bool ok = m_sistema->ModificarVarianteProducto(codigo, sku, editada);
+	bool ok = m_sistema->ModificarVarianteProducto(codigo, sku, editada, claveMaestra);
 	if (!ok)
 	{
 		wxMessageBox("No se pudo editar la variante.", "Variantes", wxOK | wxICON_ERROR, this);
@@ -554,10 +632,9 @@ void ProductsDialogGUI::OnEditarVarianteClick(wxCommandEvent& event)
 
 void ProductsDialogGUI::OnQuitarVarianteClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra;
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede administrar variantes.", "Permisos",
-					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
@@ -579,7 +656,7 @@ void ProductsDialogGUI::OnQuitarVarianteClick(wxCommandEvent& event)
 						 wxYES_NO | wxICON_QUESTION, this);
 	if (r != wxYES) return;
 	
-	bool ok = m_sistema->EliminarVarianteProducto(codigo, sku);
+	bool ok = m_sistema->EliminarVarianteProducto(codigo, sku, claveMaestra);
 	if (!ok)
 	{
 		wxMessageBox("No se pudo quitar la variante. Debe quedar al menos 1 variante por producto.",
@@ -593,9 +670,9 @@ void ProductsDialogGUI::OnQuitarVarianteClick(wxCommandEvent& event)
 
 void ProductsDialogGUI::OnSumaClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra;
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede sumar stock.", "Permisos", wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
@@ -623,7 +700,7 @@ void ProductsDialogGUI::OnSumaClick(wxCommandEvent& event)
 		return;
 	}
 	
-	bool ok = m_sistema->AjustarStockVarianteProducto(codigo, sku, cant);
+	bool ok = m_sistema->AjustarStockVarianteProducto(codigo, sku, cant, claveMaestra);
 	if (!ok)
 	{
 		wxMessageBox("No se pudo sumar stock.", "Error", wxOK | wxICON_ERROR, this);
@@ -636,9 +713,9 @@ void ProductsDialogGUI::OnSumaClick(wxCommandEvent& event)
 
 void ProductsDialogGUI::OnRestaStockClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra;
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede restar stock.", "Permisos", wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
@@ -666,7 +743,7 @@ void ProductsDialogGUI::OnRestaStockClick(wxCommandEvent& event)
 		return;
 	}
 	
-	bool ok = m_sistema->AjustarStockVarianteProducto(codigo, sku, -cant);
+	bool ok = m_sistema->AjustarStockVarianteProducto(codigo, sku, -cant, claveMaestra);
 	if (!ok)
 	{
 		wxMessageBox("No se pudo restar stock.", "Error", wxOK | wxICON_ERROR, this);

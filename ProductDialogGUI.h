@@ -5,6 +5,7 @@
 #include "SistemaVentas.h"
 #include "Producto.h"
 #include <vector>
+#include <string>
 
 class ProductDialogGUI : public ProductDialog
 {
@@ -12,6 +13,8 @@ private:
 	SistemaVentas* m_sistema;
 	bool m_edicion;
 	Producto m_original;
+	std::string m_claveMaestraSesion;
+	bool m_huboCambiosCatalogo;
 	
 	std::vector<ProductVariant> m_variantesTrabajo;
 	
@@ -22,6 +25,7 @@ private:
 	void ConfigurarListaVariantes();
 	void RefrescarListaVariantes();
 	void RefrescarCategorias(const std::string& categoriaSeleccionada);
+	bool SolicitarClaveMaestra(std::string& claveMaestra);
 	bool ObtenerSkuSeleccionado(std::string& sku) const;
 	bool AbrirEditorVariante(ProductVariant& variante, bool edicion);
 	
@@ -29,10 +33,14 @@ private:
 	void OnEditarVarianteClick(wxCommandEvent& event);
 	void OnQuitarVarianteClick(wxCommandEvent& event);
 	void OnGestionCategoriasClick(wxCommandEvent& event);
-	
+	void OnCloseDialog(wxCloseEvent& event);
+	virtual void chkActivo(wxCommandEvent& event);
 public:
-	// productoEditar == NULL => alta
-	ProductDialogGUI(wxWindow* parent, SistemaVentas* sistema, const Producto* productoEditar);
+	
+	ProductDialogGUI(wxWindow* parent,
+					 SistemaVentas* sistema,
+					 const Producto* productoEditar,
+					 const std::string& claveMaestraSesion = "");
 	
 protected:
 	void OnSavepClick(wxCommandEvent& event) override;

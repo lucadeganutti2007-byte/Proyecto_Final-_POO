@@ -1,13 +1,13 @@
-///////////////////////////////////////////////////////////////////////////
-// C++ code generated with wxFormBuilder (version 4.2.1-0-g80c4cb6)
-// http://www.wxformbuilder.org/
-//
-// PLEASE DO *NOT* EDIT THIS FILE!
-///////////////////////////////////////////////////////////////////////////
+
+
+
+
+
+
 
 #include "GuiPrincipal.h"
 
-///////////////////////////////////////////////////////////////////////////
+
 
 LoginDialog::LoginDialog( wxWindow* parent, wxWindowID id, const wxString& title, const wxPoint& pos, const wxSize& size, long style ) : wxDialog( parent, id, title, pos, size, style )
 {
@@ -95,7 +95,7 @@ LoginDialog::LoginDialog( wxWindow* parent, wxWindowID id, const wxString& title
 
 	this->Centre( wxBOTH );
 
-	// Connect Events
+	
 	btnVerPass->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( LoginDialog::OnVerPassClick ), NULL, this );
 	btnLogin->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( LoginDialog::OnLoginClick ), NULL, this );
 	btnRecuperar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( LoginDialog::OnRecuperarClick ), NULL, this );
@@ -139,7 +139,7 @@ recuperarDialog::recuperarDialog( wxWindow* parent, wxWindowID id, const wxStrin
 
 	this->Centre( wxBOTH );
 
-	// Connect Events
+	
 	btnEnviar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( recuperarDialog::OnEnviarClick ), NULL, this );
 	btnBack->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( recuperarDialog::OnVolverClick ), NULL, this );
 }
@@ -188,41 +188,19 @@ mainFrame::mainFrame( wxWindow* parent, wxWindowID id, const wxString& title, co
 	bSizerNav = new wxBoxSizer( wxVERTICAL );
 
 	btnVentas = new wxButton( pnlNav, wxID_ANY, _("Ventas"), wxDefaultPosition, wxDefaultSize, 0 );
-	bSizerNav->Add( btnVentas, 0, wxALL, 5 );
+	bSizerNav->Add( btnVentas, 1, wxALL|wxEXPAND, 5 );
 
 	btnUsuarios = new wxButton( pnlNav, wxID_ANY, _("Usuarios"), wxDefaultPosition, wxDefaultSize, 0 );
-	bSizerNav->Add( btnUsuarios, 0, wxALL, 5 );
+	bSizerNav->Add( btnUsuarios, 1, wxALL|wxEXPAND, 5 );
 
 	btnProductos = new wxButton( pnlNav, wxID_ANY, _("Productos"), wxDefaultPosition, wxDefaultSize, 0 );
-	bSizerNav->Add( btnProductos, 0, wxALL, 5 );
+	bSizerNav->Add( btnProductos, 1, wxALL|wxEXPAND, 5 );
 
 
 	pnlNav->SetSizer( bSizerNav );
 	pnlNav->Layout();
 	bSizerNav->Fit( pnlNav );
 	bSizerBody->Add( pnlNav, 1, wxEXPAND | wxALL, 5 );
-
-	pnlContent = new wxPanel( pnlBody, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL );
-	wxBoxSizer* bSizerContent;
-	bSizerContent = new wxBoxSizer( wxVERTICAL );
-
-	wxBoxSizer* bSizerCards;
-	bSizerCards = new wxBoxSizer( wxHORIZONTAL );
-
-	btnAdmin = new wxButton( pnlContent, wxID_ANY, _("Administrar productos"), wxDefaultPosition, wxDefaultSize, 0 );
-	bSizerCards->Add( btnAdmin, 0, wxALL, 5 );
-
-	pnlInfo = new wxPanel( pnlContent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL );
-	bSizerCards->Add( pnlInfo, 1, wxEXPAND | wxALL, 5 );
-
-
-	bSizerContent->Add( bSizerCards, 1, wxEXPAND, 5 );
-
-
-	pnlContent->SetSizer( bSizerContent );
-	pnlContent->Layout();
-	bSizerContent->Fit( pnlContent );
-	bSizerBody->Add( pnlContent, 1, wxEXPAND | wxALL, 5 );
 
 
 	pnlBody->SetSizer( bSizerBody );
@@ -236,12 +214,11 @@ mainFrame::mainFrame( wxWindow* parent, wxWindowID id, const wxString& title, co
 
 	this->Centre( wxBOTH );
 
-	// Connect Events
+	
 	btnLogout->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( mainFrame::OnLogoutClick ), NULL, this );
 	btnVentas->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( mainFrame::OnSaleClick ), NULL, this );
 	btnUsuarios->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( mainFrame::OnUserClick ), NULL, this );
 	btnProductos->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( mainFrame::OnProductClick ), NULL, this );
-	btnAdmin->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( mainFrame::OnAdminClick ), NULL, this );
 }
 
 mainFrame::~mainFrame()
@@ -339,12 +316,17 @@ ProductsDialog::ProductsDialog( wxWindow* parent, wxWindowID id, const wxString&
 
 	this->Centre( wxBOTH );
 
-	// Connect Events
+	
 	btnFiltrar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductsDialog::OnFilterClick ), NULL, this );
 	btnAgregar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductsDialog::OnAgregarClick ), NULL, this );
 	btnEditar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductsDialog::OnEditarClick ), NULL, this );
 	btnEliminar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductsDialog::OnEliminarClick ), NULL, this );
 	btnSumaStock->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductsDialog::OnSumaClick ), NULL, this );
+	listProd->Connect( wxEVT_COMMAND_LIST_ITEM_SELECTED, wxListEventHandler( ProductsDialog::OnListSelected ), NULL, this );
+	btnAgregarVar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductsDialog::OnAgregarVarianteClick ), NULL, this );
+	btnEditarVar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductsDialog::OnEditarVarianteClick ), NULL, this );
+	btnQuitarVar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductsDialog::OnQuitarVarianteClick ), NULL, this );
+	btnRestaStock->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductsDialog::OnRestaStockClick ), NULL, this );
 }
 
 ProductsDialog::~ProductsDialog()
@@ -445,6 +427,13 @@ ProductDialog::ProductDialog( wxWindow* parent, wxWindowID id, const wxString& t
 	txtAncho = new wxTextCtrl( this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, 0 );
 	fgForm->Add( txtAncho, 0, wxALL, 5 );
 
+	txtActivo = new wxStaticText( this, wxID_ANY, _("Activo"), wxDefaultPosition, wxDefaultSize, 0 );
+	txtActivo->Wrap( -1 );
+	fgForm->Add( txtActivo, 0, wxALL, 5 );
+
+	btnActivo = new wxCheckBox( this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, 0 );
+	fgForm->Add( btnActivo, 0, wxALL, 5 );
+
 	lblCategoria = new wxStaticText( this, wxID_ANY, _("Categoria"), wxDefaultPosition, wxDefaultSize, 0 );
 	lblCategoria->Wrap( -1 );
 	fgForm->Add( lblCategoria, 0, wxALL, 5 );
@@ -511,9 +500,14 @@ ProductDialog::ProductDialog( wxWindow* parent, wxWindowID id, const wxString& t
 
 	this->Centre( wxBOTH );
 
-	// Connect Events
+	
+	btnActivo->Connect( wxEVT_COMMAND_CHECKBOX_CLICKED, wxCommandEventHandler( ProductDialog::chkActivo ), NULL, this );
 	btnGuardar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductDialog::OnSavepClick ), NULL, this );
 	btnCancel->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductDialog::OnCancelpClick ), NULL, this );
+	btnGestionCategorias->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductDialog::OnGestionCategoriasClick ), NULL, this );
+	btnAgregarVariante->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductDialog::OnAgregarVarianteClick ), NULL, this );
+	btnEditarVariante->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductDialog::OnEditarVarianteClick ), NULL, this );
+	btnQuitarVariante->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( ProductDialog::OnQuitarVarianteClick ), NULL, this );
 }
 
 ProductDialog::~ProductDialog()
@@ -558,6 +552,22 @@ CreateAccountDialogBase::CreateAccountDialogBase( wxWindow* parent, wxWindowID i
 	txtCreateNombre = new wxTextCtrl( this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, 0 );
 	fgCreate->Add( txtCreateNombre, 1, wxALL|wxEXPAND, 5 );
 
+	lblCreatePregunta = new wxStaticText( this, wxID_ANY, _("Pregunta de seguridad"), wxDefaultPosition, wxDefaultSize, 0 );
+	lblCreatePregunta->Wrap( -1 );
+	fgCreate->Add( lblCreatePregunta, 0, wxALL|wxALIGN_CENTER_VERTICAL, 5 );
+
+	wxArrayString choiceCreatePreguntaChoices;
+	choiceCreatePregunta = new wxChoice( this, wxID_ANY, wxDefaultPosition, wxDefaultSize, choiceCreatePreguntaChoices, 0 );
+	choiceCreatePregunta->SetSelection( 0 );
+	fgCreate->Add( choiceCreatePregunta, 1, wxALL|wxEXPAND, 5 );
+
+	lblCreateRespuesta = new wxStaticText( this, wxID_ANY, _("Respuesta (1 palabra)"), wxDefaultPosition, wxDefaultSize, 0 );
+	lblCreateRespuesta->Wrap( -1 );
+	fgCreate->Add( lblCreateRespuesta, 0, wxALL|wxALIGN_CENTER_VERTICAL, 5 );
+
+	txtCreateRespuesta = new wxTextCtrl( this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, 0 );
+	fgCreate->Add( txtCreateRespuesta, 1, wxALL|wxEXPAND, 5 );
+
 
 	bSizerCreateMain->Add( fgCreate, 1, wxALL|wxEXPAND, 10 );
 
@@ -595,14 +605,14 @@ SalesDialogBase::SalesDialogBase( wxWindow* parent, wxWindowID id, const wxStrin
 	wxBoxSizer* bSizerSearch;
 	bSizerSearch = new wxBoxSizer( wxHORIZONTAL );
 
-	lblBuscarVenta = new wxStaticText( this, wxID_ANY, _("Buscar"), wxDefaultPosition, wxDefaultSize, 0 );
+	lblBuscarVenta = new wxStaticText( this, wxID_ANY, _("Buscar producto"), wxDefaultPosition, wxDefaultSize, 0 );
 	lblBuscarVenta->Wrap( -1 );
 	bSizerSearch->Add( lblBuscarVenta, 0, wxALL|wxALIGN_CENTER_VERTICAL, 5 );
 
-	m_txtBuscar = new wxTextCtrl( this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, 0 );
+	m_txtBuscar = new wxTextCtrl( this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER );
 	bSizerSearch->Add( m_txtBuscar, 1, wxALL|wxEXPAND, 5 );
 
-	m_btnFiltrar = new wxButton( this, wxID_ANY, _("Filtrar"), wxDefaultPosition, wxDefaultSize, 0 );
+	m_btnFiltrar = new wxButton( this, wxID_ANY, _("Aplicar"), wxDefaultPosition, wxDefaultSize, 0 );
 	bSizerSearch->Add( m_btnFiltrar, 0, wxALL, 5 );
 
 
@@ -661,7 +671,7 @@ SalesDialogBase::SalesDialogBase( wxWindow* parent, wxWindowID id, const wxStrin
 	wxBoxSizer* bSizerBottomSales;
 	bSizerBottomSales = new wxBoxSizer( wxHORIZONTAL );
 
-	lblTotalTitulo = new wxStaticText( this, wxID_ANY, _("Total ganancia:"), wxDefaultPosition, wxDefaultSize, 0 );
+	lblTotalTitulo = new wxStaticText( this, wxID_ANY, _("Ganancia carrito:"), wxDefaultPosition, wxDefaultSize, 0 );
 	lblTotalTitulo->Wrap( -1 );
 	bSizerBottomSales->Add( lblTotalTitulo, 0, wxALL|wxALIGN_CENTER_VERTICAL, 5 );
 
@@ -681,7 +691,7 @@ SalesDialogBase::SalesDialogBase( wxWindow* parent, wxWindowID id, const wxStrin
 
 	bSizerSalesMain->Add( bSizerBottomSales, 0, wxEXPAND, 5 );
 
-	lblHistorialTitle = new wxStaticText( this, wxID_ANY, _("Historial"), wxDefaultPosition, wxDefaultSize, 0 );
+	lblHistorialTitle = new wxStaticText( this, wxID_ANY, _("Historial y analisis"), wxDefaultPosition, wxDefaultSize, 0 );
 	lblHistorialTitle->Wrap( -1 );
 	bSizerSalesMain->Add( lblHistorialTitle, 0, wxALL, 5 );
 
@@ -708,6 +718,19 @@ SalesDialogBase::SalesDialogBase( wxWindow* parent, wxWindowID id, const wxStrin
 	this->Layout();
 
 	this->Centre( wxBOTH );
+	
+	
+	m_btnFiltrar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( SalesDialogBase::OnFiltrarProductosClick ), NULL, this );
+	m_txtBuscar->Connect( wxEVT_COMMAND_TEXT_ENTER, wxCommandEventHandler( SalesDialogBase::OnFiltrarProductosEnter ), NULL, this );
+	m_lstProductos->Connect( wxEVT_COMMAND_LIST_ITEM_SELECTED, wxListEventHandler( SalesDialogBase::OnProductoSeleccionado ), NULL, this );
+	m_choiceColor->Connect( wxEVT_COMMAND_CHOICE_SELECTED, wxCommandEventHandler( SalesDialogBase::OnColorSeleccionado ), NULL, this );
+	m_choiceTalle->Connect( wxEVT_COMMAND_CHOICE_SELECTED, wxCommandEventHandler( SalesDialogBase::OnTalleSeleccionado ), NULL, this );
+	m_btnAgregar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( SalesDialogBase::OnAgregarCarritoClick ), NULL, this );
+	m_btnFinalizar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( SalesDialogBase::OnFinalizarCompraClick ), NULL, this );
+	m_btnCancelar->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( SalesDialogBase::OnCancelarVentaClick ), NULL, this );
+	m_lstHistorial->Connect( wxEVT_COMMAND_LIST_ITEM_ACTIVATED, wxListEventHandler( SalesDialogBase::OnHistorialActivado ), NULL, this );
+	m_btnEliminarVenta->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( SalesDialogBase::OnEliminarVentaClick ), NULL, this );
+	m_btnRefrescarHist->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( SalesDialogBase::OnRefrescarHistorialClick ), NULL, this );
 }
 
 SalesDialogBase::~SalesDialogBase()

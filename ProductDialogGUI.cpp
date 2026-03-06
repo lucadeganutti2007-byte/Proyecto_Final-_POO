@@ -5,10 +5,64 @@
 #include <wx/textdlg.h>
 #include <sstream>
 
+static bool EsDigitoSimple(char c)
+{
+	return c >= '0' && c <= '9';
+}
+
+static bool EsLetraMayusculaSimple(char c)
+{
+	return c >= 'A' && c <= 'Z';
+}
+
+static bool EsLetraMinusculaSimple(char c)
+{
+	return c >= 'a' && c <= 'z';
+}
+
+static bool EsAlfaNumSimple(char c)
+{
+	return EsDigitoSimple(c) || EsLetraMayusculaSimple(c) || EsLetraMinusculaSimple(c);
+}
+
+static char AMayusculaSimple(char c)
+{
+	if (EsLetraMinusculaSimple(c))
+	{
+		return c - ('a' - 'A');
+	}
+	return c;
+}
+
+static std::string SanitizarSkuToken(const std::string& valor, const std::string& fallback)
+{
+	std::string out = "";
+	for (size_t i = 0; i < valor.size(); ++i)
+	{
+		char c = valor[i];
+		if (EsAlfaNumSimple(c))
+		{
+			out += AMayusculaSimple(c);
+		}
+	}
+	if (out.size() == 0)
+	{
+		return fallback;
+	}
+	return out;
+}
+
+static std::string ConstruirSku(const std::string& codigo, const std::string& color, const std::string& talle)
+{
+	std::string cod = SanitizarSkuToken(codigo, "PRD");
+	std::string col = SanitizarSkuToken(color, "NA");
+	std::string tal = SanitizarSkuToken(talle, "UNI");
+	return cod + "-" + col + "-" + tal;
+}
+
 class VariantEditorDialog : public wxDialog
 {
 private:
-	wxTextCtrl* m_txtSku;
 	wxTextCtrl* m_txtColor;
 	wxTextCtrl* m_txtTalle;
 	wxTextCtrl* m_txtStock;
@@ -16,6 +70,7 @@ private:
 	wxTextCtrl* m_txtAncho;
 	wxTextCtrl* m_txtPrecioOverride;
 	wxCheckBox* m_chkActiva;
+	std::string m_codigoProducto;
 	
 	bool ParseFloat(const wxString& s, float& out) const
 	{
@@ -34,29 +89,25 @@ private:
 	}
 	
 public:
-	VariantEditorDialog(wxWindow* parent, const ProductVariant* original)
+	VariantEditorDialog(wxWindow* parent, const std::string& codigoProducto, const ProductVariant* original)
 		: wxDialog(parent,
 				   wxID_ANY,
 				   original ? "Editar variante" : "Agregar variante",
 				   wxDefaultPosition,
 				   wxDefaultSize,
 				   wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-		m_txtSku(NULL),
 		m_txtColor(NULL),
 		m_txtTalle(NULL),
 		m_txtStock(NULL),
 		m_txtLargo(NULL),
 		m_txtAncho(NULL),
 		m_txtPrecioOverride(NULL),
-		m_chkActiva(NULL)
+		m_chkActiva(NULL),
+		m_codigoProducto(codigoProducto)
 	{
 		wxBoxSizer* sMain = new wxBoxSizer(wxVERTICAL);
 		wxFlexGridSizer* fg = new wxFlexGridSizer(0, 2, 6, 6);
 		fg->AddGrowableCol(1, 1);
-		
-		fg->Add(new wxStaticText(this, wxID_ANY, "SKU"), 0, wxALIGN_CENTER_VERTICAL);
-		m_txtSku = new wxTextCtrl(this, wxID_ANY);
-		fg->Add(m_txtSku, 1, wxEXPAND);
 		
 		fg->Add(new wxStaticText(this, wxID_ANY, "Color"), 0, wxALIGN_CENTER_VERTICAL);
 		m_txtColor = new wxTextCtrl(this, wxID_ANY);
@@ -93,7 +144,6 @@ public:
 		
 		if (original != NULL)
 		{
-			m_txtSku->SetValue(original->VerSku());
 			m_txtColor->SetValue(original->VerColor());
 			m_txtTalle->SetValue(original->VerTalle());
 			m_txtStock->SetValue(wxString::Format("%d", original->VerStock()));
@@ -109,16 +159,15 @@ public:
 	
 	bool ConstruirVariante(ProductVariant& outVariante, wxString& error) const
 	{
-		std::string sku = m_txtSku->GetValue().ToStdString();
 		std::string color = m_txtColor->GetValue().ToStdString();
 		std::string talle = m_txtTalle->GetValue().ToStdString();
 		int stock = 0;
 		float largo = 0.0f;
 		float ancho = 0.0f;
 		
-		if (sku.size() == 0 || color.size() == 0 || talle.size() == 0)
+		if (color.size() == 0 || talle.size() == 0)
 		{
-			error = "SKU, color y talle son obligatorios.";
+			error = "Color y talle son obligatorios.";
 			return false;
 		}
 		if (!ParseInt(m_txtStock->GetValue(), stock) || stock < 0)
@@ -137,7 +186,8 @@ public:
 			return false;
 		}
 		
-		outVariante = ProductVariant(sku, color, talle, stock, largo, ancho);
+		std::string skuGenerado = ConstruirSku(m_codigoProducto, color, talle);
+		outVariante = ProductVariant(skuGenerado, color, talle, stock, largo, ancho);
 		
 		std::string precioOverrideTxt = m_txtPrecioOverride->GetValue().ToStdString();
 		if (precioOverrideTxt.size() > 0)
@@ -156,11 +206,16 @@ public:
 	}
 };
 
-ProductDialogGUI::ProductDialogGUI(wxWindow* parent, SistemaVentas* sistema, const Producto* productoEditar)
+ProductDialogGUI::ProductDialogGUI(wxWindow* parent,
+								   SistemaVentas* sistema,
+								   const Producto* productoEditar,
+								   const std::string& claveMaestraSesion)
 	: ProductDialog(parent),
 	m_sistema(sistema),
 	m_edicion(false),
-	m_original()
+	m_original("", "", "", "", "", "", 0.0f, 0.0f, true),
+	m_claveMaestraSesion(claveMaestraSesion),
+	m_huboCambiosCatalogo(false)
 {
 	ConfigurarFormularioCatalogoPro();
 	
@@ -179,6 +234,7 @@ ProductDialogGUI::ProductDialogGUI(wxWindow* parent, SistemaVentas* sistema, con
 		txtPrecioCompra->SetValue(wxString::Format("%.2f", m_original.VerPrecioCompra()));
 		txtPrecioVenta->SetValue(wxString::Format("%.2f", m_original.VerPrecioVenta()));
 		txtDescripcion->SetValue(m_original.VerDescripcion());
+		btnActivo->SetValue(m_original.EstaActivo());
 		RefrescarCategorias(m_original.VerCategoria());
 		
 		m_variantesTrabajo = m_original.VerVariantes();
@@ -193,6 +249,7 @@ ProductDialogGUI::ProductDialogGUI(wxWindow* parent, SistemaVentas* sistema, con
 		txtGenero->SetValue("");
 		txtTipo->SetValue("");
 		txtDescripcion->SetValue("");
+		btnActivo->SetValue(true);
 		RefrescarCategorias("");
 	}
 	
@@ -213,6 +270,41 @@ bool ProductDialogGUI::ParseInt(const wxString& s, int& out) const
 	ss << s.ToStdString();
 	ss >> out;
 	return !ss.fail() && ss.eof();
+}
+
+bool ProductDialogGUI::SolicitarClaveMaestra(std::string& claveMaestra)
+{
+	if (m_sistema->UsuarioActualEsAdmin())
+	{
+		claveMaestra = "";
+		return true;
+	}
+	
+	if (m_claveMaestraSesion.size() > 0 && m_sistema->EsClaveMaestraValida(m_claveMaestraSesion))
+	{
+		claveMaestra = m_claveMaestraSesion;
+		return true;
+	}
+	
+	wxTextEntryDialog dlgClave(this,
+							   "Ingresa clave maestra para continuar:",
+							   "Permiso requerido",
+							   "",
+							   wxOK | wxCANCEL | wxTE_PASSWORD);
+	if (dlgClave.ShowModal() != wxID_OK)
+	{
+		return false;
+	}
+	
+	claveMaestra = dlgClave.GetValue().ToStdString();
+	if (!m_sistema->EsClaveMaestraValida(claveMaestra))
+	{
+		wxMessageBox("Clave maestra incorrecta.", "Permisos", wxOK | wxICON_ERROR, this);
+		return false;
+	}
+	
+	m_claveMaestraSesion = claveMaestra;
+	return true;
 }
 
 void ProductDialogGUI::RefrescarCategorias(const std::string& categoriaSeleccionada)
@@ -265,10 +357,7 @@ void ProductDialogGUI::ConfigurarFormularioCatalogoPro()
 	
 	ConfigurarListaVariantes();
 	
-	btnAgregarVariante->Bind(wxEVT_BUTTON, &ProductDialogGUI::OnAgregarVarianteClick, this);
-	btnEditarVariante->Bind(wxEVT_BUTTON, &ProductDialogGUI::OnEditarVarianteClick, this);
-	btnQuitarVariante->Bind(wxEVT_BUTTON, &ProductDialogGUI::OnQuitarVarianteClick, this);
-	btnGestionCategorias->Bind(wxEVT_BUTTON, &ProductDialogGUI::OnGestionCategoriasClick, this);
+	this->Connect(wxEVT_CLOSE_WINDOW, wxCloseEventHandler(ProductDialogGUI::OnCloseDialog), NULL, this);
 	
 	SetMinSize(wxSize(720, 640));
 	Layout();
@@ -333,15 +422,16 @@ bool ProductDialogGUI::ObtenerSkuSeleccionado(std::string& sku) const
 bool ProductDialogGUI::AbrirEditorVariante(ProductVariant& variante, bool edicion)
 {
 	ProductVariant base = variante;
+	std::string codigoProducto = txtCode->GetValue().ToStdString();
 	while (true)
 	{
-		VariantEditorDialog dlg(this, edicion ? &base : NULL);
+		VariantEditorDialog dlg(this, codigoProducto, edicion ? &base : NULL);
 		if (dlg.ShowModal() != wxID_OK)
 		{
 			return false;
 		}
 		
-		ProductVariant nueva;
+		ProductVariant nueva("", "", "", 0, 0.0f, 0.0f);
 		wxString error;
 		if (dlg.ConstruirVariante(nueva, error))
 		{
@@ -355,7 +445,7 @@ bool ProductDialogGUI::AbrirEditorVariante(ProductVariant& variante, bool edicio
 
 void ProductDialogGUI::OnAgregarVarianteClick(wxCommandEvent& event)
 {
-	ProductVariant nueva;
+	ProductVariant nueva("", "", "", 0, 0.0f, 0.0f);
 	if (!AbrirEditorVariante(nueva, false))
 	{
 		return;
@@ -461,10 +551,9 @@ void ProductDialogGUI::OnQuitarVarianteClick(wxCommandEvent& event)
 
 void ProductDialogGUI::OnGestionCategoriasClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra = "";
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede gestionar categorias.", "Permisos",
-					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
@@ -506,7 +595,7 @@ void ProductDialogGUI::OnGestionCategoriasClick(wxCommandEvent& event)
 							 wxYES_NO | wxICON_QUESTION, this);
 		bool activa = (r == wxYES);
 		
-		if (!m_sistema->AgregarCategoria(nombre, activa))
+		if (!m_sistema->AgregarCategoria(nombre, activa, claveMaestra))
 		{
 			wxMessageBox("No se pudo agregar la categoria (puede estar repetida).", "Categorias",
 						 wxOK | wxICON_ERROR, this);
@@ -530,7 +619,8 @@ void ProductDialogGUI::OnGestionCategoriasClick(wxCommandEvent& event)
 	for (size_t i = 0; i < categorias.size(); ++i)
 	{
 		std::string estado = categorias[i].EstaActiva() ? "Activa" : "Inactiva";
-		items.Add(categorias[i].VerName() + " [" + estado + "]");
+		std::string item = categorias[i].VerName() + " [" + estado + "]";
+		items.Add(item.c_str());
 	}
 	
 	wxSingleChoiceDialog dlgCategoria(this,
@@ -554,7 +644,7 @@ void ProductDialogGUI::OnGestionCategoriasClick(wxCommandEvent& event)
 	if (accion == 1)
 	{
 		bool nuevoEstado = !cat.EstaActiva();
-		if (!m_sistema->CambiarActivoCategoria(cat.VerId(), nuevoEstado))
+		if (!m_sistema->CambiarActivoCategoria(cat.VerId(), nuevoEstado, claveMaestra))
 		{
 			wxMessageBox("No se pudo actualizar el estado.", "Categorias",
 						 wxOK | wxICON_ERROR, this);
@@ -568,29 +658,100 @@ void ProductDialogGUI::OnGestionCategoriasClick(wxCommandEvent& event)
 		return;
 	}
 	
-	int r = wxMessageBox("Eliminar categoria seleccionada?", "Categorias",
-						 wxYES_NO | wxICON_QUESTION, this);
+	std::vector<Producto> productosAfectados = m_sistema->VerProductosPorCategoria(cat.VerId());
+	std::stringstream msg;
+	msg << "Estas por eliminar la categoria \"" << cat.VerName() << "\".\n";
+	if (productosAfectados.size() > 0)
+	{
+		msg << "\nTambien se eliminaran " << productosAfectados.size() << " producto(s):\n";
+		for (size_t i = 0; i < productosAfectados.size(); ++i)
+		{
+			msg << " - [" << productosAfectados[i].VerCodigo() << "] "
+				<< productosAfectados[i].VerNombre() << "\n";
+		}
+	}
+	else
+	{
+		msg << "\nNo hay productos asociados a esta categoria.\n";
+	}
+	msg << "\nEsta accion NO se puede deshacer.\n\nContinuar?";
+	
+	int r = wxMessageBox(msg.str(), "Categorias",
+						 wxYES_NO | wxICON_WARNING, this);
 	if (r != wxYES)
 	{
 		RefrescarCategorias(categoriaAntes);
 		return;
 	}
 	
-	if (!m_sistema->EliminarCategoria(cat.VerId()))
+	int productosEliminados = 0;
+	if (!m_sistema->EliminarCategoria(cat.VerId(), claveMaestra, &productosEliminados))
 	{
-		wxMessageBox("No se pudo eliminar. Verifica que no este en uso por productos.",
+		wxMessageBox("No se pudo eliminar la categoria.\n"
+					 "Verifica si alguno de esos productos esta siendo usado en el carrito actual.",
 					 "Categorias", wxOK | wxICON_ERROR, this);
 	}
+	else
+	{
+		m_huboCambiosCatalogo = true;
+		wxMessageBox(wxString::Format("Categoria eliminada.\nProductos eliminados en cadena: %d", productosEliminados),
+					 "Categorias", wxOK | wxICON_INFORMATION, this);
+		
+		if (m_edicion)
+		{
+			bool sigueExistiendo = false;
+			const std::vector<Producto>& productos = m_sistema->VerProductos();
+			for (size_t i = 0; i < productos.size(); ++i)
+			{
+				if (productos[i].VerCodigo() == m_original.VerCodigo())
+				{
+					sigueExistiendo = true;
+					break;
+				}
+			}
+			
+			if (!sigueExistiendo)
+			{
+				wxMessageBox("El producto que estabas editando fue eliminado por la cascada.\n"
+							 "Se cerrara este formulario para refrescar el listado.",
+							 "Categorias", wxOK | wxICON_INFORMATION, this);
+				EndModal(wxID_APPLY);
+				return;
+			}
+		}
+	}
 	
-	RefrescarCategorias(categoriaAntes);
+	std::string categoriaRefresco = categoriaAntes;
+	if (categoriaRefresco.size() > 0)
+	{
+		bool existe = false;
+		const std::vector<Category>& categoriasActuales = m_sistema->VerCategorias();
+		for (size_t i = 0; i < categoriasActuales.size(); ++i)
+		{
+			if (categoriasActuales[i].VerName() == categoriaRefresco)
+			{
+				existe = true;
+				break;
+			}
+		}
+		if (!existe)
+		{
+			categoriaRefresco = "";
+		}
+	}
+	RefrescarCategorias(categoriaRefresco);
+}
+
+void ProductDialogGUI::chkActivo(wxCommandEvent& event)
+{
+	event.Skip();
 }
 
 void ProductDialogGUI::OnSavepClick(wxCommandEvent& event)
 {
-	if (!m_sistema->UsuarioActualEsAdmin())
+	std::string claveMaestra = "";
+	if (!SolicitarClaveMaestra(claveMaestra))
 	{
-		wxMessageBox("Solo un admin puede guardar productos.", "Permisos",
-					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
@@ -604,6 +765,7 @@ void ProductDialogGUI::OnSavepClick(wxCommandEvent& event)
 		categoria = choiceCategoria->GetStringSelection().ToStdString();
 	}
 	std::string descripcion = txtDescripcion->GetValue().ToStdString();
+	bool activo = btnActivo->GetValue();
 	
 	float precioCompra = 0.0f;
 	float precioVenta = 0.0f;
@@ -651,7 +813,7 @@ void ProductDialogGUI::OnSavepClick(wxCommandEvent& event)
 			   genero,
 			   precioCompra,
 			   precioVenta,
-			   true);
+			   activo);
 	
 	for (size_t i = 0; i < m_variantesTrabajo.size(); ++i)
 	{
@@ -666,12 +828,11 @@ void ProductDialogGUI::OnSavepClick(wxCommandEvent& event)
 	bool ok = false;
 	if (m_edicion)
 	{
-		p.CambiarActivo(m_original.EstaActivo());
-		ok = m_sistema->ModificarProducto(p);
+		ok = m_sistema->ModificarProducto(p, claveMaestra);
 	}
 	else
 	{
-		ok = m_sistema->AgregarProducto(p);
+		ok = m_sistema->AgregarProducto(p, claveMaestra);
 	}
 	
 	if (!ok)
@@ -686,5 +847,25 @@ void ProductDialogGUI::OnSavepClick(wxCommandEvent& event)
 
 void ProductDialogGUI::OnCancelpClick(wxCommandEvent& event)
 {
+	if (m_huboCambiosCatalogo)
+	{
+		EndModal(wxID_APPLY);
+		return;
+	}
 	EndModal(wxID_CANCEL);
+}
+
+void ProductDialogGUI::OnCloseDialog(wxCloseEvent& event)
+{
+	if (IsModal())
+	{
+		if (m_huboCambiosCatalogo)
+		{
+			EndModal(wxID_APPLY);
+			return;
+		}
+		EndModal(wxID_CANCEL);
+		return;
+	}
+	event.Skip();
 }

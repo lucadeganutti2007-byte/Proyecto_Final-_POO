@@ -10,8 +10,9 @@ const vector<LineaVenta>& Carrito::VerItems() const {
 
 void Carrito::AgregarProducto(const string &codigo,
 							  int cantidad,
-							  float precioUnitario) {
-	m_items.push_back(LineaVenta(codigo, cantidad, precioUnitario));
+							  float precioUnitario,
+							  float precioCompraUnitario) {
+	m_items.push_back(LineaVenta(codigo, cantidad, precioUnitario, precioCompraUnitario));
 }
 
 void Carrito::Vaciar() {

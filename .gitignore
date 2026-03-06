@@ -12,6 +12,9 @@
 /dist/
 /Debug/
 /Release/
+debug.w32/
+release.w32/
+dist_test2/
 
 *.cbp
 *.layout
@@ -23,3 +26,18 @@
 *.bak
 .DS_Store
 Thumbs.db
+
+# Datos locales de la app (no subir historiales reales)
+*.dat
+/categorias.txt
+/productos.txt
+/usuarios.txt
+/ventas.txt
+
+# Instalador: versionar scripts/assets, no payload ni binarios generados
+/installer/dist/
+/installer/installer.sed
+/installer/staging/*
+!/installer/staging/install.ps1
+!/installer/staging/run_install.cmd
+!/installer/staging/banner.bmp

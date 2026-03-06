@@ -19,7 +19,6 @@ protected:
 	void OnSaleClick(wxCommandEvent& event) override;
 	void OnProductClick(wxCommandEvent& event) override;
 	void OnUserClick(wxCommandEvent& event) override;
-	void OnAdminClick(wxCommandEvent& event) override;
 };
 
 #endif

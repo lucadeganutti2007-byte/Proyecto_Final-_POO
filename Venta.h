@@ -24,6 +24,11 @@ public:
 	string VerEmailComprador() const;
 	string VerFecha() const;
 	const vector<LineaVenta>& VerLineas() const;
+	int ContarLineas() const;
+	int ContarUnidades() const;
+	float CalcularIngresoTotal() const;
+	float CalcularCostoTotal() const;
+	float CalcularGananciaTotal() const;
 	
 	void AgregarLinea(const LineaVenta &lv);
 };

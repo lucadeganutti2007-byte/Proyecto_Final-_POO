@@ -23,6 +23,7 @@ private:
 	int BuscarIndexPorCodigo(const std::vector<Producto>& v, const std::string& codigo) const;
 	bool ObtenerCodigoSeleccionado(std::string& codigo) const;
 	bool ObtenerSkuVarianteSeleccionada(std::string& sku) const;
+	bool SolicitarClaveMaestra(std::string& claveMaestra);
 	
 	void ActualizarPanelLateral();
 	

@@ -19,48 +19,86 @@ void RecuperarDialogGUI::OnEnviarClick(wxCommandEvent& event)
 	
 	if (email.size() == 0)
 	{
-		wxMessageBox("Ingresá tu email.", "Faltan datos",
+		wxMessageBox("Ingresa tu email.", "Faltan datos",
 					 wxOK | wxICON_WARNING, this);
 		return;
 	}
 	
-	// Tu sistema usa "123" como código maestro simulado
-	wxMessageBox("Código enviado (simulado): 123", "Recuperar",
-				 wxOK | wxICON_INFORMATION, this);
+	std::string pregunta;
+	std::string codigoGenerado;
+	if (!m_sistema->SolicitarRecuperacionPassword(email, pregunta, codigoGenerado))
+	{
+		wxMessageBox("No se pudo iniciar la recuperacion (email inexistente o sin seguridad configurada).",
+					 "Recuperar", wxOK | wxICON_ERROR, this);
+		return;
+	}
 	
-	wxTextEntryDialog dlgCodigo(this, "Ingresá el código:", "Recuperar", "", wxOK | wxCANCEL);
+	wxMessageBox(wxString::Format("Codigo generado: %s", codigoGenerado.c_str()),
+				 "Recuperar", wxOK | wxICON_INFORMATION, this);
+	
+	wxTextEntryDialog dlgCodigo(this, "Ingresa el codigo (3 letras + 2 numeros):", "Recuperar", "", wxOK | wxCANCEL);
 	if (dlgCodigo.ShowModal() != wxID_OK) return;
 	
 	std::string codigo = dlgCodigo.GetValue().ToStdString();
 	if (codigo.size() == 0)
 	{
-		wxMessageBox("El código no puede estar vacío.", "Error",
+		wxMessageBox("El codigo no puede estar vacio.", "Error",
 					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
-	wxTextEntryDialog dlgNueva(this, "Ingresá la nueva contraseña:", "Recuperar", "",
+	if (!m_sistema->ValidarCodigoRecuperacion(email, codigo))
+	{
+		wxMessageBox("Codigo incorrecto.", "Recuperar",
+					 wxOK | wxICON_ERROR, this);
+		return;
+	}
+	
+	wxTextEntryDialog dlgRespuesta(this,
+							   wxString::Format("Pregunta de seguridad:\n%s\n\nRespuesta:", pregunta.c_str()),
+							   "Recuperar",
+							   "",
+							   wxOK | wxCANCEL);
+	if (dlgRespuesta.ShowModal() != wxID_OK) return;
+	
+	std::string respuesta = dlgRespuesta.GetValue().ToStdString();
+	if (respuesta.size() == 0)
+	{
+		wxMessageBox("La respuesta no puede estar vacia.", "Error",
+					 wxOK | wxICON_ERROR, this);
+		return;
+	}
+	
+	
+	if (!m_sistema->ValidarDesafioRecuperacion(email, codigo, respuesta))
+	{
+		wxMessageBox("Codigo o respuesta incorrectos.", "Recuperar",
+					 wxOK | wxICON_ERROR, this);
+		return;
+	}
+	
+	wxTextEntryDialog dlgNueva(this, "Ingresa la nueva contrasena:", "Recuperar", "",
 							   wxOK | wxCANCEL | wxTE_PASSWORD);
 	if (dlgNueva.ShowModal() != wxID_OK) return;
 	
 	std::string nueva = dlgNueva.GetValue().ToStdString();
 	if (nueva.size() == 0)
 	{
-		wxMessageBox("La contraseña no puede estar vacía.", "Error",
+		wxMessageBox("La contrasena no puede estar vacia.", "Error",
 					 wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
-	bool ok = m_sistema->RecuperarPassword(email, codigo, nueva);
+	bool ok = m_sistema->ConfirmarRecuperacionPassword(email, codigo, respuesta, nueva);
 	
 	if (!ok)
 	{
-		wxMessageBox("No se pudo recuperar (email inexistente o código incorrecto).",
+		wxMessageBox("No se pudo recuperar (codigo o respuesta incorrectos).",
 					 "Recuperar", wxOK | wxICON_ERROR, this);
 		return;
 	}
 	
-	wxMessageBox("Contraseña actualizada. Volvé al login.",
+	wxMessageBox("Contrasena actualizada. Volve al login.",
 				 "Recuperar", wxOK | wxICON_INFORMATION, this);
 	
 	EndModal(wxID_OK);
